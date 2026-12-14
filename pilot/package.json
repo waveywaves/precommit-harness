@@ -1,0 +1,7 @@
+{
+  "name": "harness-offline-pilot",
+  "private": true,
+  "type": "module",
+  "dependencies": { "typescript": "5.9.3" },
+  "scripts": { "check": "node verify.mjs" }
+}
