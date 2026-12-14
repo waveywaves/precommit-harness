@@ -1,0 +1,74 @@
+name: Pi Pre-commit Harness
+description: Review a pull request or commit range with Pi and publish structured findings.
+author: waveywaves
+
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  model:
+    description: Pi model identifier, for example a provider/model value available to your Pi installation.
+    required: true
+  base:
+    description: Base Git revision for the review.
+    required: true
+  head:
+    description: Head Git revision for the review.
+    required: false
+    default: HEAD
+  prompt:
+    description: Additional review guidance.
+    required: false
+    default: Review for correctness, security, architectural fit, maintainability, and unnecessary complexity.
+  fail-on:
+    description: Finding level that fails the job. Supported values are never, error, and warning.
+    required: false
+    default: never
+  pi-version:
+    description: Version of @earendil-works/pi-coding-agent to install.
+    required: false
+    default: 1.10.0
+  timeout-seconds:
+    description: Maximum Pi execution time in seconds.
+    required: false
+    default: "300"
+  max-diff-bytes:
+    description: Maximum UTF-8 diff size sent to Pi.
+    required: false
+    default: "200000"
+
+outputs:
+  decision:
+    description: pass, warn, or fail based on the returned findings.
+    value: ${{ steps.review.outputs.decision }}
+  result:
+    description: Minified JSON review result.
+    value: ${{ steps.review.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24"
+
+    - name: Install Pi
+      shell: bash
+      env:
+        PI_VERSION: ${{ inputs.pi-version }}
+      run: npm install --global --ignore-scripts "@earendil-works/pi-coding-agent@$PI_VERSION"
+
+    - name: Review changes
+      id: review
+      shell: bash
+      env:
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_HEAD: ${{ inputs.head }}
+        INPUT_PROMPT: ${{ inputs.prompt }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
+        INPUT_MAX_DIFF_BYTES: ${{ inputs.max-diff-bytes }}
+      run: node "$GITHUB_ACTION_PATH/src/run.mjs"
