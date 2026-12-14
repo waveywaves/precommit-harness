@@ -118,6 +118,16 @@ truncating JSON. Candidate counts show when evidence was omitted. It includes
 identifiers and paths, never source bodies, commit messages, model prompts, or
 database contents wholesale. Only send it to a model approved for this repository.
 
+No model is needed to publish a useful PR check. Render the same packet directly
+in the Actions job summary and omit PR-Agent entirely:
+
+```sh
+python3 pilot/evidence-summary.py < "$RUN/harness-evidence.json" >> "$GITHUB_STEP_SUMMARY"
+```
+
+This prints the measured before/after score, bounded findings and historical
+evidence with counts. It does not infer developer intent or propose generated fixes.
+
 See `examples/pr-agent-memory.yml` for the Wiza-scoped, review-only OpenRouter
 workflow. It builds the snapshot from trusted tooling and Git objects, then gives
 PR-Agent **one file inside `GITHUB_WORKSPACE`** via `ARTIFACT_PATH` (equivalent to

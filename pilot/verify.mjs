@@ -91,6 +91,12 @@ export function deep(){if(a){if(b){if(c) x();}}}`);
   assert.equal(packet.nestingFindings[0].after, 3);
   assert.ok(!wire.includes("private source sentinel"));
   assert.ok(wire.length <= 6000);
+  const renderer = fileURLToPath(new URL("evidence-summary.py", import.meta.url));
+  const markdown = execFileSync("python3", [renderer], {input: wire});
+  assert.deepEqual(markdown, execFileSync("python3", [renderer], {input: wire}));
+  assert.ok(markdown.includes("100.0% (1/1) → 0.0% (0/1)"));
+  assert.ok(markdown.includes("not scored (0 eligible)"));
+  assert.ok(markdown.includes("<code>related.ts</code> changed together in 3 small commits"));
   console.log("PASS: regression reported, revised patch clears, stale memory rejected");
 } finally {
   rmSync(repo, { recursive: true, force: true });
