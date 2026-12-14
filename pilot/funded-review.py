@@ -17,13 +17,13 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def api(url, key, method="GET", data=None):
+def api(url, key, method="GET", data=None, *, timeout=30):
     headers = {"Content-Type": "application/json", "User-Agent": "harness-funded-review"}
     if key:
         headers["Authorization"] = "Bearer " + key
     req = Request(url, method=method, headers=headers,
                   data=None if data is None else json.dumps(data).encode())
-    with build_opener(NoRedirect()).open(req, timeout=30) as response:
+    with build_opener(NoRedirect()).open(req, timeout=timeout) as response:
         raw = response.read()
         return json.loads(raw) if raw else None
 
@@ -63,7 +63,9 @@ def infer(packet, key):
                              "intent, file names or causes. Do not recommend unnecessary refactoring."},
                             {"role": "user", "content": json.dumps(metrics, separators=(",", ":"))}]}
     try:
-        answer = api("https://openrouter.ai/api/v1/chat/completions", key, "POST", request)
+        # Flex inference can queue before the first response byte. Do not retry
+        # a timeout here: the provider may already have processed the request.
+        answer = api("https://openrouter.ai/api/v1/chat/completions", key, "POST", request, timeout=240)
     except HTTPError as error:
         if error.code == 402:
             return None

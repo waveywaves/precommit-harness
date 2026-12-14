@@ -69,6 +69,7 @@ class FundedReviewTest(unittest.TestCase):
                 {"finish_reason": "stop", "message": {"content": "Check finding 1."}}]}) as wire:
             posted = funded.infer(packet, "fixture")
             url, _, method, payload = wire.call_args.args
+            self.assertEqual(wire.call_args.kwargs["timeout"], 240)
             self.assertEqual((url, method), ("https://openrouter.ai/api/v1/chat/completions", "POST"))
             self.assertEqual(payload["provider"], {"only": ["fireworks/spot/flex"], "allow_fallbacks": False,
                                                   "zdr": True, "data_collection": "deny"})
