@@ -128,6 +128,17 @@ python3 pilot/evidence-summary.py < "$RUN/harness-evidence.json" >> "$GITHUB_STE
 This prints the measured before/after score, bounded findings and historical
 evidence with counts. It does not infer developer intent or propose generated fixes.
 
+`pilot/funded-review.py` is the optional budget-aware commenter. Run it only
+from a trusted revision on a Linux runner with Docker, after the evidence job.
+It requires `STRICT_ZDR=true` (operator confirmation of strict key/account
+settings), `GH_TOKEN` with PR-write permission, `OPENROUTER_API_KEY`,
+`GITHUB_REPOSITORY`, `PR_NUMBER`, `BASE_SHA` (merge base), `HEAD_SHA` and `PACKET`.
+It checks the inference key's own limit without using a management key. A zero
+remaining limit or confirmed provider 402 queues the PR with `glm-budget-pending`,
+not a partial comment. Other failures are errors. The caller must schedule retries,
+serialize the commenter per PR, and preserve read-only evidence generation when
+inference is disabled. Successful comments carry a bot-owned revision marker.
+
 See `examples/pr-agent-memory.yml` for the Wiza-scoped, review-only OpenRouter
 workflow. It builds the snapshot from trusted tooling and Git objects, then gives
 PR-Agent **one file inside `GITHUB_WORKSPACE`** via `ARTIFACT_PATH` (equivalent to
