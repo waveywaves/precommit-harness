@@ -26,9 +26,8 @@ jobs:
       - uses: waveywaves/precommit-harness@v1
         id: review
         with:
-          model: ${{ vars.PI_MODEL }}
+          model: ${{ vars.OPENROUTER_MODEL }}
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
           base: ${{ github.event.pull_request.base.sha }}
           head: ${{ github.event.pull_request.head.sha }}
           fail-on: never
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

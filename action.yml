@@ -10,6 +10,9 @@ inputs:
   model:
     description: Pi model identifier, for example a provider/model value available to your Pi installation.
     required: true
+  openrouter-api-key:
+    description: OpenRouter API key. Pass a GitHub Actions secret when using an openrouter/* model.
+    required: false
   base:
     description: Base Git revision for the review.
     required: true
@@ -65,6 +68,7 @@ runs:
       shell: bash
       env:
         INPUT_MODEL: ${{ inputs.model }}
+        INPUT_OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
         INPUT_BASE: ${{ inputs.base }}
         INPUT_HEAD: ${{ inputs.head }}
         INPUT_PROMPT: ${{ inputs.prompt }}

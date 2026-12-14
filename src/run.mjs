@@ -21,6 +21,23 @@ function requireEnvironment(name) {
 	return value;
 }
 
+export function buildProviderEnvironment(model, inputOpenRouterApiKey, environment) {
+	const providerEnvironment = { ...environment };
+	delete providerEnvironment.INPUT_OPENROUTER_API_KEY;
+	if (!model.startsWith("openrouter/")) {
+		return providerEnvironment;
+	}
+
+	const apiKey = inputOpenRouterApiKey?.trim() || environment.OPENROUTER_API_KEY?.trim();
+	if (!apiKey) {
+		throw new HarnessError(
+			"OpenRouter models require the openrouter-api-key input or OPENROUTER_API_KEY environment variable.",
+		);
+	}
+	providerEnvironment.OPENROUTER_API_KEY = apiKey;
+	return providerEnvironment;
+}
+
 function runGitDiff(base, head, maxBuffer) {
 	const result = spawnSync("git", ["diff", "--find-renames", "--unified=80", `${base}...${head}`], {
 		cwd: process.env.GITHUB_WORKSPACE ?? process.cwd(),
@@ -36,7 +53,7 @@ function runGitDiff(base, head, maxBuffer) {
 	return result.stdout;
 }
 
-function runPi({ actionPath, diff, model, prompt, timeoutMilliseconds, maxBuffer }) {
+function runPi({ actionPath, diff, model, prompt, timeoutMilliseconds, maxBuffer, environment }) {
 	const result = spawnSync(
 		"pi",
 		[
@@ -60,7 +77,7 @@ function runPi({ actionPath, diff, model, prompt, timeoutMilliseconds, maxBuffer
 			cwd: process.env.GITHUB_WORKSPACE ?? process.cwd(),
 			encoding: "utf8",
 			env: {
-				...process.env,
+				...environment,
 				PI_SKIP_VERSION_CHECK: "1",
 				PI_TELEMETRY: "0",
 			},
@@ -116,6 +133,11 @@ function escapeTableCell(value) {
 
 async function main() {
 	const model = requireEnvironment("INPUT_MODEL");
+	const providerEnvironment = buildProviderEnvironment(
+		model,
+		process.env.INPUT_OPENROUTER_API_KEY,
+		process.env,
+	);
 	const base = requireEnvironment("INPUT_BASE");
 	const head = process.env.INPUT_HEAD?.trim() || "HEAD";
 	const prompt = process.env.INPUT_PROMPT?.trim() || "Review the supplied change.";
@@ -146,6 +168,7 @@ async function main() {
 						prompt,
 						timeoutMilliseconds: timeoutSeconds * 1000,
 						maxBuffer,
+						environment: providerEnvironment,
 					}),
 				);
 	const decision = classifyReview(review);

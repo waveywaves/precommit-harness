@@ -1,14 +1,16 @@
 # precommit-harness
 
-Run a read-only Pi code review in GitHub Actions. The Action reviews an exact
-Git commit range, lets Pi inspect related repository files, and returns a
-structured decision and findings.
+Run a read-only Pi code review through OpenRouter in GitHub Actions. The Action
+reviews an exact Git commit range, lets Pi inspect related repository files,
+and returns a structured decision and findings.
 
 ## Usage
 
-Store the model identifier as a repository variable named `PI_MODEL` and the
-provider credential as the corresponding GitHub Actions secret. For Anthropic,
-that secret is `ANTHROPIC_API_KEY`.
+Create:
+
+- A repository variable named `OPENROUTER_MODEL` containing a full Pi model
+  identifier, such as `openrouter/anthropic/claude-sonnet-4.6`.
+- A repository secret named `OPENROUTER_API_KEY`.
 
 ```yaml
 name: Pi review
@@ -35,12 +37,11 @@ jobs:
       - uses: waveywaves/precommit-harness@v1
         id: review
         with:
-          model: ${{ vars.PI_MODEL }}
+          model: ${{ vars.OPENROUTER_MODEL }}
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
           base: ${{ github.event.pull_request.base.sha }}
           head: ${{ github.event.pull_request.head.sha }}
           fail-on: never
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
 The same workflow is available at
@@ -51,6 +52,7 @@ The same workflow is available at
 | Input | Required | Default | Purpose |
 | --- | --- | --- | --- |
 | `model` | yes | | Pi provider/model identifier |
+| `openrouter-api-key` | for OpenRouter | | OpenRouter credential |
 | `base` | yes | | Base Git revision |
 | `head` | no | `HEAD` | Head Git revision |
 | `prompt` | no | code-quality review | Additional review guidance |
@@ -69,6 +71,8 @@ The Action also writes a table to the GitHub step summary.
 ## Security model
 
 - Pi receives only the selected Git diff on standard input.
+- The OpenRouter secret is forwarded to Pi as `OPENROUTER_API_KEY` and is never
+  printed or included in Action outputs.
 - Pi can use only `read`, `grep`, `find`, `ls`, and the terminating
   `report_review` tool.
 - Project extensions, skills, prompt templates, context files, writes, edits,
@@ -79,6 +83,10 @@ The Action also writes a table to the GitHub step summary.
 
 Do not use `pull_request_target` to run this Action against untrusted pull
 request code with repository secrets.
+
+Other Pi providers remain supported. Omit `openrouter-api-key`, choose that
+provider's model identifier, and pass its credential through the provider's
+standard environment variable.
 
 ## Development
 
